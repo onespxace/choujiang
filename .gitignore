@@ -1,0 +1,19 @@
+# 依赖与缓存
+node_modules/
+.npm-cache/
+.uv/
+
+# 临时产物与编辑器目录
+.screenshots/
+.trae-html-share-packages/
+.uploads/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 本地环境
+.env
+.env.*

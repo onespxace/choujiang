@@ -1,0 +1,765 @@
+/* ============================================================
+   祈愿演出舞台：完整视频 → 白色闪光 → 原神式单抽结果页
+   - 3★ / 4★：星级物品卡片居中（渐变底 + 星级）
+   - 5★：金色光芒 + 大图居中 + 金色五星
+   - 底部提示「点击空白处收下」，不提供跳过，动画完整播完
+   ============================================================ */
+
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #040611;
+  cursor: default;
+}
+
+.stage[data-phase="reveal"] {
+  cursor: pointer;
+}
+
+.stage-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  background: #040611;
+  transform: scale(1.012);
+}
+
+/* ---------------- 稀有度主题 ---------------- */
+
+.stage[data-rarity="3"] {
+  --rv-main: #8fc6ff;
+  --rv-bright: #e6f4ff;
+  --rv-deep: #2f66c4;
+  --rv-glow: rgba(96, 165, 255, 0.46);
+  --rv-glow-2: rgba(96, 120, 255, 0.2);
+  --rv-ray: rgba(168, 214, 255, 0.3);
+  --rv-ray-opacity: 0.5;
+  --rv-flash: rgba(198, 228, 255, 0.96);
+  --card-top: #cfe6fb;
+  --card-mid: #7aa9dd;
+  --card-deep: #3f6fae;
+  --card-glow: rgba(110, 170, 255, 0.5);
+}
+
+.stage[data-rarity="4"] {
+  --rv-main: #cb9aff;
+  --rv-bright: #f3e6ff;
+  --rv-deep: #6a35b8;
+  --rv-glow: rgba(176, 116, 255, 0.52);
+  --rv-glow-2: rgba(102, 130, 255, 0.26);
+  --rv-ray: rgba(216, 172, 255, 0.34);
+  --rv-ray-opacity: 0.72;
+  --rv-flash: rgba(236, 218, 255, 0.96);
+  --card-top: #f1e2fd;
+  --card-mid: #c99cee;
+  --card-deep: #7e46b5;
+  --card-glow: rgba(190, 130, 255, 0.62);
+}
+
+.stage[data-rarity="5"] {
+  --rv-main: #ffd071;
+  --rv-bright: #fff4d6;
+  --rv-deep: #b0721e;
+  --rv-glow: rgba(255, 190, 80, 0.58);
+  --rv-glow-2: rgba(255, 130, 70, 0.26);
+  --rv-ray: rgba(255, 216, 136, 0.42);
+  --rv-ray-opacity: 1;
+  --rv-flash: rgba(255, 240, 206, 0.97);
+  --card-glow: rgba(255, 200, 100, 0.6);
+}
+
+/* ---------------- 揭晓层 ---------------- */
+
+.reveal {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.025);
+  transition: opacity 0.26s ease, transform 0.32s ease;
+  pointer-events: none;
+}
+
+.reveal.is-show {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.reveal-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(74% 98% at 50% 44%, var(--rv-glow) 0%, transparent 62%),
+    radial-gradient(90% 80% at 50% 108%, var(--rv-glow-2) 0%, transparent 60%),
+    linear-gradient(180deg, #0c122b 0%, #080c1f 52%, #050813 100%);
+}
+
+.reveal-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.3px 1.3px at 9% 16%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1px 1px at 18% 62%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 27% 28%, rgba(255, 244, 214, 0.75), transparent),
+    radial-gradient(1px 1px at 36% 78%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1.3px 1.3px at 46% 12%, rgba(210, 228, 255, 0.7), transparent),
+    radial-gradient(1px 1px at 56% 30%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1.6px 1.6px at 67% 16%, rgba(255, 246, 220, 0.8), transparent),
+    radial-gradient(1px 1px at 74% 66%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1.2px 1.2px at 83% 34%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1.4px 1.4px at 92% 22%, rgba(255, 244, 214, 0.75), transparent),
+    radial-gradient(1px 1px at 95% 74%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1px 1px at 6% 84%, rgba(210, 228, 255, 0.55), transparent);
+  background-repeat: no-repeat;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.stage.is-radiance .reveal-bg {
+  background:
+    radial-gradient(66% 92% at 50% 44%, rgba(255, 192, 84, 0.6) 0%, transparent 58%),
+    radial-gradient(42% 66% at 10% 18%, rgba(255, 140, 200, 0.26) 0%, transparent 62%),
+    radial-gradient(44% 68% at 90% 78%, rgba(140, 190, 255, 0.24) 0%, transparent 62%),
+    radial-gradient(38% 58% at 88% 12%, rgba(150, 255, 220, 0.18) 0%, transparent 62%),
+    linear-gradient(180deg, #121033 0%, #0a0b22 52%, #060712 100%);
+}
+
+.reveal-rays {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 150%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(
+    from 0deg,
+    transparent 0deg 8deg,
+    var(--rv-ray) 8deg 9.8deg,
+    transparent 9.8deg 18deg
+  );
+  -webkit-mask-image: radial-gradient(closest-side, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 40%, transparent 72%);
+  mask-image: radial-gradient(closest-side, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 40%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reveal-rays.rays-2 {
+  background: repeating-conic-gradient(
+    from 4deg,
+    transparent 0deg 15deg,
+    var(--rv-ray) 15deg 16.2deg,
+    transparent 16.2deg 30deg
+  );
+  filter: blur(1px);
+}
+
+.reveal.is-show .reveal-rays {
+  animation: raysIn 1s ease-out both, raysSpin 52s linear 1s infinite;
+}
+
+.reveal.is-show .rays-2 {
+  animation: raysIn 1.5s ease-out 0.12s both, raysSpin 80s linear 1.12s infinite reverse;
+}
+
+.reveal-halo {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 74%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, var(--rv-bright) 0%, var(--rv-glow) 34%, transparent 72%);
+  filter: blur(2px);
+  opacity: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.reveal.is-show .reveal-halo {
+  animation: haloIn 1.1s ease-out both, haloPulse 3.8s ease-in-out 1.1s infinite;
+}
+
+/* 星屑光点 */
+.reveal-sparks {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.spark {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  opacity: 0;
+}
+
+.spark--dot {
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+  animation: sparkTwinkle var(--dur) ease-in-out var(--delay) infinite;
+}
+
+.spark--glint {
+  width: var(--s);
+  height: var(--s);
+  background: var(--c);
+  filter: drop-shadow(0 0 6px var(--c));
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+  animation: glintTwinkle var(--dur) ease-in-out var(--delay) infinite;
+}
+
+/* ---------------- 结果主体 ---------------- */
+
+.result {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3vh 6% 5.5vh;
+  text-align: center;
+}
+
+.result-showcase {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.result-img {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.result-initial {
+  display: grid;
+  place-items: center;
+  width: 52%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, rgba(255, 255, 255, 0.42));
+  color: #fff;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: clamp(24px, 3.4vw, 46px);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.result-stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rstar {
+  display: inline-flex;
+  opacity: 0;
+  transform: scale(0.3) rotate(-30deg);
+}
+
+.rstar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rstar svg path {
+  fill: #ffe4a2;
+  stroke: rgba(255, 252, 240, 0.85);
+  stroke-width: 0.7;
+  filter: drop-shadow(0 0 6px var(--rv-glow)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+}
+
+.reveal.is-show .rstar {
+  animation: starPop 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  animation-delay: calc(360ms + var(--i) * 95ms);
+}
+
+.new-tag {
+  position: absolute;
+  z-index: 4;
+  top: 8%;
+  left: 6%;
+  padding: 2px 8px 1px;
+  border-radius: 4px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(11px, 1vw, 14px);
+  letter-spacing: 1px;
+  line-height: 1.25;
+  color: #3a2508;
+  background: linear-gradient(180deg, #fff3cd 0%, #f0c063 100%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  opacity: 0;
+  transform-origin: left top;
+}
+
+.reveal.is-show .new-tag:not([hidden]) {
+  animation: newStamp 0.5s cubic-bezier(0.2, 1.2, 0.3, 1) 0.5s both;
+}
+
+.result-name {
+  margin: clamp(10px, 2vh, 20px) 0 0;
+  font-family: var(--font-title);
+  font-weight: 700;
+  color: #fff9ec;
+  font-size: clamp(19px, 1.95vw, 30px);
+  letter-spacing: 2.5px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6), 0 0 22px var(--rv-glow);
+  opacity: 0;
+}
+
+.reveal.is-show .result-name {
+  animation: infoUp 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) 0.48s both;
+}
+
+.result-desc {
+  margin: clamp(5px, 1vh, 10px) 0 0;
+  max-width: min(92%, 540px);
+  color: rgba(226, 231, 250, 0.78);
+  font-size: clamp(11.5px, 0.95vw, 13.5px);
+  line-height: 1.65;
+  letter-spacing: 0.4px;
+  opacity: 0;
+}
+
+.reveal.is-show .result-desc {
+  animation: infoUp 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) 0.58s both;
+}
+
+/* ---------------- 3★ / 4★：原神物品卡片 ---------------- */
+
+.stage[data-rarity="3"] .result-showcase,
+.stage[data-rarity="4"] .result-showcase {
+  width: clamp(118px, 21.5vh, 208px);
+  aspect-ratio: 0.92;
+  border-radius: clamp(10px, 1vw, 16px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: linear-gradient(165deg, var(--card-top) 0%, var(--card-mid) 42%, var(--card-deep) 100%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 34px var(--card-glow), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.stage[data-rarity="3"] .result-showcase::before,
+.stage[data-rarity="4"] .result-showcase::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: clamp(7px, 0.7vw, 11px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.stage[data-rarity="3"] .result-showcase::after,
+.stage[data-rarity="4"] .result-showcase::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  background: linear-gradient(180deg, transparent 0%, rgba(10, 14, 36, 0.55) 100%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.stage[data-rarity="3"] .reveal.is-show .result-showcase,
+.stage[data-rarity="4"] .reveal.is-show .result-showcase {
+  animation: cardPop 0.56s cubic-bezier(0.18, 0.9, 0.28, 1.16) 0.05s both;
+}
+
+.stage[data-rarity="3"] .result-img,
+.stage[data-rarity="4"] .result-img {
+  position: relative;
+  z-index: 1;
+  max-width: 80%;
+  max-height: 66%;
+  filter: drop-shadow(0 8px 10px rgba(10, 10, 30, 0.4));
+}
+
+.stage[data-rarity="3"] .result-stars,
+.stage[data-rarity="4"] .result-stars {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8%;
+  z-index: 3;
+  gap: clamp(1px, 0.25vw, 3px);
+}
+
+.stage[data-rarity="3"] .rstar,
+.stage[data-rarity="4"] .rstar {
+  width: clamp(13px, 1.55vw, 21px);
+  height: clamp(13px, 1.55vw, 21px);
+}
+
+.stage[data-rarity="3"] .new-tag,
+.stage[data-rarity="4"] .new-tag {
+  top: 6%;
+  left: 6%;
+}
+
+/* ---------------- 5★：大图 + 金色光芒 ---------------- */
+
+.stage[data-rarity="5"] .result-showcase {
+  overflow: visible;
+}
+
+.stage[data-rarity="5"] .result-img {
+  position: relative;
+  z-index: 2;
+  height: clamp(112px, 22vh, 230px);
+  width: auto;
+  max-width: 78vw;
+  opacity: 0;
+  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 26px var(--rv-glow));
+}
+
+.stage[data-rarity="5"] .reveal.is-show .result-img {
+  animation: artIn 0.62s cubic-bezier(0.18, 0.9, 0.28, 1.16) 0.06s both,
+    artFloat 4.8s ease-in-out 0.8s infinite;
+}
+
+.stage[data-rarity="5"] .result-initial {
+  width: clamp(120px, 22vh, 220px);
+  background: radial-gradient(circle at 35% 30%, #fff6dd 0%, #e9b85e 55%, #a8701f 100%);
+  box-shadow: 0 0 34px rgba(255, 208, 120, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.45);
+  animation: artIn 0.62s cubic-bezier(0.18, 0.9, 0.28, 1.16) 0.06s both,
+    artFloat 4.8s ease-in-out 0.8s infinite;
+}
+
+.stage[data-rarity="5"] .result-stars {
+  position: relative;
+  gap: clamp(2px, 0.4vw, 6px);
+  margin-top: clamp(5px, 1vh, 10px);
+  opacity: 0;
+}
+
+.stage[data-rarity="5"] .reveal.is-show .result-stars {
+  animation: starsFadeIn 0.3s ease 0.3s both;
+}
+
+.stage[data-rarity="5"] .rstar {
+  width: clamp(18px, 2.2vw, 32px);
+  height: clamp(18px, 2.2vw, 32px);
+}
+
+.stage[data-rarity="5"] .new-tag {
+  top: 1%;
+  left: -2%;
+}
+
+.stage[data-rarity="5"] .result-name {
+  margin-top: clamp(8px, 1.6vh, 18px);
+  font-size: clamp(22px, 2.5vw, 40px);
+  letter-spacing: 3.5px;
+}
+
+.stage[data-rarity="5"] .result-desc {
+  margin-top: clamp(4px, 0.8vh, 8px);
+}
+
+/* 收下提示 */
+.result-hint {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: rgba(238, 240, 255, 0.74);
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.result-hint svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0.85;
+}
+
+.reveal.is-show .result-hint {
+  animation: hintIn 0.55s ease 1s both, hintBlink 2.6s ease-in-out 1.75s infinite;
+}
+
+/* ---------------- 闪光转场 ---------------- */
+
+.stage-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, var(--rv-flash) 34%, rgba(255, 255, 255, 0) 80%);
+}
+
+.stage-flash.is-flash {
+  animation: stageFlash 0.95s cubic-bezier(0.16, 0.7, 0.3, 1) both;
+}
+
+/* ---------------- 动画关键帧 ---------------- */
+
+@keyframes stageFlash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes raysIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: var(--rv-ray-opacity);
+  }
+}
+
+@keyframes raysSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes haloIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  100% {
+    opacity: 0.82;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes haloPulse {
+  0%,
+  100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cardPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(14px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.035) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes artIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(16px);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.05) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes artFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes infoUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes starPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-40deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.25) rotate(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes starsFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes newStamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-4deg);
+  }
+}
+
+@keyframes sparkTwinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes glintTwinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05) rotate(45deg);
+  }
+}
+
+@keyframes hintIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 0.72;
+    transform: none;
+  }
+}
+
+@keyframes hintBlink {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+/* ---------------- 小屏适配 ---------------- */
+
+@media (max-width: 900px) {
+  .result-hint {
+    right: 12px;
+    bottom: 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  .stage[data-rarity="3"] .result-showcase,
+  .stage[data-rarity="4"] .result-showcase {
+    width: 138px;
+  }
+  .stage[data-rarity="5"] .result-img {
+    height: 150px;
+  }
+  .result-name {
+    font-size: 20px;
+    letter-spacing: 1.5px;
+  }
+  .stage[data-rarity="5"] .result-name {
+    font-size: 24px;
+    letter-spacing: 2px;
+  }
+  .result-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .stage[data-rarity="5"] .new-tag {
+    left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal.is-show .reveal-rays,
+  .reveal.is-show .reveal-halo,
+  .spark {
+    animation: none !important;
+  }
+  .reveal.is-show .reveal-rays {
+    opacity: var(--rv-ray-opacity);
+  }
+  .reveal.is-show .reveal-halo {
+    opacity: 0.7;
+  }
+  .spark {
+    opacity: 0.6;
+  }
+}
