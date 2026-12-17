@@ -24,6 +24,7 @@
     pool: null, // 四人共享的奖池引擎
     soundOn: true,
     inventoryMap: {},
+    unrevealed: {}, // 已抽取但还没揭晓的奖品数量：期间顶部剩余数量保持不变，避免剧透
     settingsRows: [],
     settingsOpen: false,
     settingsLastFocus: null,
@@ -169,8 +170,25 @@
     }
   }
 
+  /**
+   * 对外展示的剩余数量 = 奖池实际剩余 + 已抽中但尚未揭晓的数量
+   * （抽中时库存就已从奖池扣除，但界面要等该席位揭晓奖品后才扣减，避免动画一开始就剧透）
+   */
+  function displayedRemaining() {
+    const actual = state.pool.getRemaining();
+    const byPrize = {};
+    let total = 0;
+    state.config.prizes.forEach(function (prize) {
+      if (!hasStock(prize)) return;
+      const shown = (actual.byPrize[prize.id] || 0) + (state.unrevealed[prize.id] || 0);
+      byPrize[prize.id] = shown;
+      total += shown;
+    });
+    return { total: actual.unlimited ? Infinity : total, byPrize: byPrize, unlimited: actual.unlimited };
+  }
+
   function isSoldOut() {
-    return state.pool.getRemaining().total <= 0;
+    return displayedRemaining().total <= 0;
   }
 
   /** 按共享库存刷新所有席位的祈愿按钮空闲状态（抽完时变为「已抽完」并禁用） */
@@ -207,7 +225,7 @@
 
   /** 刷新页面顶部的「剩余奖品」一组显示，并同步各席位按钮状态 */
   function refreshInventory(bumpId) {
-    const remaining = state.pool.getRemaining();
+    const remaining = displayedRemaining();
     state.config.prizes.forEach(function (prize) {
       const item = state.inventoryMap[prize.id];
       if (!item) return;
@@ -255,17 +273,20 @@
     if (!result) {
       slot.drawing = false;
       setWishBusy(slot, false);
-      showToast('所有奖品已被抽完啦');
+      showToast('奖品正在揭晓中，请稍候');
       return;
     }
     const prizeId = result.prize.id;
     const isNew = state.pool.state.counts[prizeId] === 1; // 全池首次抽中该奖品才显示 NEW
     slot.draws += 1;
+    state.unrevealed[prizeId] = (state.unrevealed[prizeId] || 0) + 1;
     persist();
-    refreshInventory(prizeId);
+    // 注意：这里不能立刻刷新顶部「剩余奖品」，否则抽奖动画刚开始就剧透了结果；
+    // 库存显示统一等到该席位揭晓奖品时（onReveal）再扣减。
 
     const started = slot.stage.play(Object.assign({}, result, { isNew: isNew }));
     if (!started) {
+      state.unrevealed[prizeId] = Math.max(0, (state.unrevealed[prizeId] || 0) - 1);
       slot.drawing = false;
       setWishBusy(slot, false);
     }
@@ -382,6 +403,16 @@
     };
 
     slot.stage = window.WishStage.create(article, config, {
+      onReveal: function (result) {
+        // 奖品揭晓的瞬间才扣减顶部剩余数量并播放胶囊变化动画，动画播放期间数字保持不变
+        const id = result && result.prize ? result.prize.id : null;
+        if (id) {
+          const left = (state.unrevealed[id] || 0) - 1;
+          if (left > 0) state.unrevealed[id] = left;
+          else delete state.unrevealed[id];
+        }
+        refreshInventory(id);
+      },
       onAccept: function () { onAccept(slot); },
       onClosed: function () { onSlotClosed(slot); },
     });
@@ -501,7 +532,7 @@
   function openSettings() {
     const modal = document.getElementById('settings-modal');
     if (!modal) return;
-    const remaining = state.pool.getRemaining();
+    const remaining = displayedRemaining(); // 与顶部一致：不提前暴露尚未揭晓的抽奖结果
     state.settingsRows.forEach(function (row) {
       row.root.classList.remove('is-invalid');
       if (!row.input) return;
@@ -550,7 +581,9 @@
     }
     Object.keys(updates).forEach(function (id) {
       if (state.pool.state.stock && Object.prototype.hasOwnProperty.call(state.pool.state.stock, id)) {
-        state.pool.state.stock[id] = updates[id];
+        // 输入的是「界面上显示的剩余数量」；若有尚未揭晓的抽取，先把它们占用的名额从实际库存里扣掉
+        const pending = state.unrevealed[id] || 0;
+        state.pool.state.stock[id] = Math.max(0, updates[id] - pending);
       }
     });
     persist();
@@ -586,6 +619,7 @@
       slot.drawing = false;
       slot.draws = 0;
     });
+    state.unrevealed = {};
     state.pool = window.GachaEngine.createEngine(state.config, null);
     refreshStats();
     refreshInventory(null);
